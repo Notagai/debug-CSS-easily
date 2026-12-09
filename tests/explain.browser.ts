@@ -100,23 +100,139 @@ test("marks inheritance as possible and keeps custom property spelling", async (
   expect((await inspect(page, "#child", "--brand")).resolvedValue).toBe("");
 });
 
-test("preserves browser values while withholding rankings for uncertain rules", async ({ page }) => {
-  await page.setContent('<style>@layer base { #box { width: 100px } }'
-    + ':is(#box, p) { width: 80px } #box { height: 40px; block-size: 30px }</style><div id="box"></div>');
+test("ranks functional selectors and counts only matching list branches", async ({ page }) => {
+  await page.setContent(
+    '<style>:scope { width: 10px }'
+    + '[data-value="a,b"]:has(> span), #missing { width: 50px }'
+    + ':is(#also-missing, .box):where(#box) { width: 60px }'
+    + 'div:nth-child(1 of .box) { width: 55px }'
+    + ':is(.box, #invalid:stylehelper-fake) { width: 40px }</style>'
+    + '<div class="box" id="box" data-value="a,b"><span></span></div>',
+  );
   await loadLibrary(page);
+  const result = await inspect(page, "#box", "width");
+  expect(result.resolvedValue).toBe("60px");
+  expect(result.cascade.declarations.map(({ value, specificity }) => [value, specificity])).toEqual([
+    ["50px", [0, 1, 1]], ["60px", [1, 0, 0]], ["55px", [0, 2, 1]], ["40px", [0, 1, 0]],
+  ]);
+  expect(result.cascade.leadingAuthorDeclaration).toMatchObject({ value: "60px" });
+});
+
+test("ranks cascade layers before specificity and reverses important layer order", async ({ page }) => {
+  await page.setContent('<style>@layer early, late;'
+    + '@layer late { .item { width: 40px; height: 40px !important } }'
+    + '@layer early { #box { width: 30px; height: 30px !important } }'
+    + '.item { height: 20px !important }'
+    + '@layer early { @layer nested { .item { height: 25px !important } } }</style>'
+    + '<div class="item" id="box"></div>');
+  await loadLibrary(page);
+
   expect(await inspect(page, "#box", "width")).toMatchObject({
-    resolvedValue: "80px", cascade: { leadingAuthorDeclaration: null },
-    limitations: expect.arrayContaining([
-      expect.objectContaining({ code: "unsupported-rule" }),
-      expect.objectContaining({ code: "unknown-specificity" }),
-    ]),
+    resolvedValue: "40px",
+    cascade: { leadingAuthorDeclaration: { value: "40px", layer: ["late"] } },
   });
   expect(await inspect(page, "#box", "height")).toMatchObject({
-    resolvedValue: "30px", cascade: { leadingAuthorDeclaration: null },
-    limitations: expect.arrayContaining([expect.objectContaining({ code: "logical-sizing" })]),
+    resolvedValue: "25px",
+    cascade: { leadingAuthorDeclaration: { value: "25px", layer: ["early", "nested"] } },
+  });
+
+  await page.locator("#box").evaluate((box) => box.style.setProperty("height", "15px", "important"));
+  expect(await inspect(page, "#box", "height")).toMatchObject({
+    resolvedValue: "15px", cascade: { leadingAuthorDeclaration: { value: "15px", source: "inline" } },
   });
 });
 
+test("ranks layered imports and keeps anonymous layers distinct", async ({ page }) => {
+  await page.route("https://app.test/", (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<style>@layer base, features; @import url("/import.css") layer(features);'
+      + '@layer base { #box { width: 25px } }'
+      + '@layer { #box { height: 10px } } @layer { #box { height: 15px } }</style><div id="box"></div>',
+  }));
+  await page.route("https://app.test/import.css", (route) => route.fulfill({
+    contentType: "text/css", body: "#box { width: 45px }",
+  }));
+  await page.goto("https://app.test/");
+  await loadLibrary(page);
+  expect(await inspect(page, "#box", "width")).toMatchObject({
+    resolvedValue: "45px",
+    cascade: { leadingAuthorDeclaration: { value: "45px", layer: ["features"] } },
+  });
+  const height = await inspect(page, "#box", "height");
+  expect(height.resolvedValue).toBe("15px");
+  expect(height.cascade.leadingAuthorDeclaration?.value).toBe("15px");
+  expect(height.cascade.declarations[0].layer).not.toEqual(height.cascade.declarations[1].layer);
+});
+
+test("withholds rankings for unresolved logical sizing and conditional groups", async ({ page }) => {
+  await page.setContent('<style>@container (width > 0px) { #box { width: 99px } }'
+    + '#box { height: 40px; block-size: 30px }</style><div id="box"></div>');
+  await loadLibrary(page);
+  expect(await inspect(page, "#box", "height")).toMatchObject({
+    resolvedValue: "30px", cascade: { leadingAuthorDeclaration: null },
+    limitations: expect.arrayContaining([
+      expect.objectContaining({ code: "unsupported-rule" }),
+      expect.objectContaining({ code: "logical-sizing" }),
+    ]),
+  });
+});
+
+test("reports paused CSS animations without hiding the underlying author rank", async ({ page }) => {
+  await page.setContent('<style>@keyframes resize { from { width: 40px } to { width: 100px } }'
+    + '#box { width: 20px; color: black; animation: resize 10s linear paused }</style><div id="box"></div>');
+  await loadLibrary(page);
+  await page.locator("#box").evaluate((box) => { box.getAnimations()[0].currentTime = 5000; });
+  expect(await inspect(page, "#box", "width")).toMatchObject({
+    resolvedValue: "70px",
+    cascade: { leadingAuthorDeclaration: { value: "20px" } },
+    effects: [{ kind: "css-animation", name: "resize", progress: 0.5, properties: ["width"], relevance: "direct" }],
+    diagnostics: expect.arrayContaining([expect.objectContaining({ code: "animation-effect", confidence: "observed" })]),
+  });
+  expect(await inspect(page, "#box", "color")).toMatchObject({
+    cascade: { leadingAuthorDeclaration: { value: "black" } }, effects: [],
+  });
+});
+
+test("identifies transitions and script-created animations", async ({ page }) => {
+  await page.setContent('<div id="box" style="width: 20px; transition: width 10s linear"></div>');
+  await loadLibrary(page);
+  await page.locator("#box").evaluate((box) => {
+    getComputedStyle(box).width;
+    box.style.width = "100px";
+    getComputedStyle(box).width;
+    const transition = box.getAnimations()[0];
+    transition.pause();
+    transition.currentTime = 5000;
+    const animation = box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 10000 });
+    animation.pause();
+    animation.currentTime = 5000;
+  });
+  expect(await inspect(page, "#box", "width")).toMatchObject({
+    resolvedValue: "60px", effects: [{ kind: "transition", name: "width", relevance: "direct" }],
+  });
+  expect(await inspect(page, "#box", "opacity")).toMatchObject({
+    resolvedValue: "0.5", effects: [{ kind: "web-animation", properties: ["opacity"], relevance: "direct" }],
+  });
+});
+
+test("reads cross-origin CSS when a CORS-enabled link permits it", async ({ page }) => {
+  await page.route("https://app.test/", (route) => route.fulfill({
+    contentType: "text/html",
+    body: '<link rel="stylesheet" href="https://css.test/site.css" crossorigin="anonymous"><div id="box"></div>',
+  }));
+  await page.route("https://css.test/site.css", (route) => route.fulfill({
+    contentType: "text/css",
+    headers: { "Access-Control-Allow-Origin": "https://app.test" },
+    body: "#box { width: 45px }",
+  }));
+  await page.goto("https://app.test/");
+  await loadLibrary(page);
+  expect(await inspect(page, "#box", "width")).toMatchObject({
+    resolvedValue: "45px",
+    cascade: { leadingAuthorDeclaration: { stylesheet: "https://css.test/site.css", value: "45px" } },
+    limitations: [],
+  });
+});
 test("reports inaccessible cross-origin CSS without losing the browser value", async ({ page }) => {
   await page.route("https://app.test/", (route) => route.fulfill({
     contentType: "text/html",

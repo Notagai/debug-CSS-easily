@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { explain } from "../src/index";
-import { compareSpecificity, simpleSpecificity } from "../src/specificity";
+import { compareSpecificity, selectorSpecificity } from "../src/specificity";
 
-describe("simple selector specificity", () => {
+describe("selector specificity", () => {
   it("counts IDs, classes and types across combinators", () => {
-    expect(simpleSpecificity("section.panel > #item.active + span")).toEqual([1, 2, 2]);
-    expect(simpleSpecificity("*.row ~ p")).toEqual([0, 1, 1]);
+    expect(selectorSpecificity("section.panel > #item.active + span")).toEqual([1, 2, 2]);
+    expect(selectorSpecificity("*.row ~ p")).toEqual([0, 1, 1]);
   });
 
-  it("leaves unsupported selectors unranked", () => {
-    for (const selector of [":is(.item, #item)", '[title="a"]', ".a\\:b", "svg|rect", "#a, .b"]) {
-      expect(simpleSpecificity(selector)).toBeNull();
+  it("counts attributes, escaped names and pseudo-elements", () => {
+    expect(selectorSpecificity(String.raw`#a\:b[title="a,b"]::before`)).toEqual([1, 1, 1]);
+  });
+
+  it("applies functional pseudo-class specificity rules", () => {
+    expect(selectorSpecificity(":is(.x, #a):where(#a):not(div):has(> p.ok)")).toEqual([1, 1, 2]);
+    expect(selectorSpecificity("li:nth-child(2n of #a, .b)")).toEqual([1, 1, 1]);
+    expect(selectorSpecificity(":lang(en, fr)")).toEqual([0, 1, 0]);
+  });
+
+  it("leaves unsupported selector forms unranked", () => {
+    for (const selector of ["& > p", "#a, .b", ":host(.thing)"]) {
+      expect(selectorSpecificity(selector)).toBeNull();
     }
   });
 

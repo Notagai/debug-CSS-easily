@@ -8,6 +8,7 @@ export interface Declaration {
   important: boolean;
   specificity: Specificity | null;
   order: number;
+  layer: string[];
 }
 
 export interface Limitation {
@@ -15,6 +16,7 @@ export interface Limitation {
     | "shadow-dom" | "animation" | "logical-sizing" | "no-layout-box";
   message: string;
   stylesheet?: string;
+  suggestedFixes?: string[];
 }
 
 export interface Evidence {
@@ -31,12 +33,22 @@ export interface Diagnostic {
   suggestedFixes: string[];
 }
 
+export interface AnimationEvidence {
+  kind: "transition" | "css-animation" | "web-animation";
+  name: string | null;
+  playState: AnimationPlayState;
+  progress: number | null;
+  properties: string[];
+  relevance: "direct" | "possible";
+}
+
 export interface Explanation {
   ok: true;
   property: string;
   element: { tagName: string; id: string | null };
   resolvedValue: string;
   cascade: { declarations: Declaration[]; leadingAuthorDeclaration: Declaration | null };
+  effects: AnimationEvidence[];
   diagnostics: Diagnostic[];
   limitations: Limitation[];
 }

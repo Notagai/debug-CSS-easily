@@ -1,9 +1,10 @@
+import { animationDiagnostics, inspectAnimations } from "./animations";
 import { collectCascade } from "./cascade";
 import { inspectLayout } from "./layout";
 import type { Diagnostic, ExplainResult } from "./types";
 
 export type {
-  Declaration, Diagnostic, Evidence, ExplainError, Explanation, ExplainResult, Limitation, Specificity,
+  AnimationEvidence, Declaration, Diagnostic, Evidence, ExplainError, Explanation, ExplainResult, Limitation, Specificity,
 } from "./types";
 
 const inheritedProperties = new Set([
@@ -51,26 +52,34 @@ export function explain(target: string | Element, property: string): ExplainResu
   const parentStyle = parent ? view.getComputedStyle(parent) : null;
   const { limitations, ...cascade } = collectCascade(element, name, style, view);
   const layout = inspectLayout(element, name, style, parent, parentStyle, view);
-  const diagnostics: Diagnostic[] = [...layout.diagnostics];
+  const effects = inspectAnimations(element, name, cascade.declarations);
+  const diagnostics: Diagnostic[] = [...layout.diagnostics, ...animationDiagnostics(effects, name)];
   const leading = cascade.leadingAuthorDeclaration;
 
   if (leading && cascade.declarations.length > 1) {
     const label = leading.selector ?? "inline style";
+    const hasLayerConflict = leading.source === "stylesheet" && cascade.declarations.some((rule) =>
+      rule.source === "stylesheet" && rule.important === leading.important
+      && JSON.stringify(rule.layer) !== JSON.stringify(leading.layer));
+    const suggestedFix = hasLayerConflict
+      ? "Check the declared layer order. Later layers win for normal rules, and earlier layers win for !important rules."
+      : "If another declaration should take effect, check importance, inline styles, selector specificity and source order.";
     diagnostics.push({
       code: "author-cascade", confidence: "observed",
       message: label + " ranks first among the inspected author declarations.",
       evidence: cascade.declarations.map((declaration) => ({
-        subject: "element", field: declaration.selector ?? "inline style",
+        subject: "element", field: (declaration.selector ?? "inline style")
+          + (declaration.layer.length ? " in @layer " + declaration.layer.join(".") : ""),
         value: declaration.value + (declaration.important ? " !important" : ""),
       })),
-      suggestedFixes: ["If another declaration should take effect, adjust the competing rule, its selector or its source order."],
+      suggestedFixes: [suggestedFix],
     });
   }
 
   const inheritedByDefault = inheritedProperties.has(name) || name.startsWith("--");
   const inherits = leading?.value === "inherit" || (inheritedByDefault
     && (!cascade.declarations.length || leading?.value === "unset"));
-  if (parentStyle && resolvedValue && inherits && !limitations.length
+  if (parentStyle && resolvedValue && inherits && !limitations.length && !effects.length
       && parentStyle.getPropertyValue(name) === resolvedValue) {
     diagnostics.push({
       code: "possible-inheritance", confidence: "possible",
@@ -89,6 +98,7 @@ export function explain(target: string | Element, property: string): ExplainResu
     element: { tagName: element.localName, id: element.id || null },
     resolvedValue,
     cascade,
+    effects,
     diagnostics,
     limitations: [...limitations, ...layout.limitations],
   };
