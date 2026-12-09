@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StyleHelper flexbox example</title>
+<style>
+  body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem; }
+  .row { display: flex; width: min(100%, 14rem); overflow: hidden; border: 1px solid; margin-block: 1rem; }
+  #item { flex: 1 1 auto; padding: .5rem; }
+  #item.shrink { min-width: 0; overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>StyleHelper flexbox example</h1>
+  <p>Inspect a flex item whose automatic minimum width is set by a long, unbroken word.</p>
+  <button id="toggle" type="button" aria-pressed="false">Allow the item to shrink and wrap</button>
+  <div class="row"><div id="item">AReallyLongWordWithoutBreaksInsideAFlexItem</div></div>
+  <pre id="result" aria-live="polite"></pre>
+</main>
+<script type="module">
+  import { explain } from "../dist/index.js";
+
+  const item = document.querySelector("#item");
+  const output = document.querySelector("#result");
+  const toggle = document.querySelector("#toggle");
+
+  function inspect() {
+    output.textContent = JSON.stringify(explain(item, "width"), null, 2);
+  }
+
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-pressed", String(item.classList.toggle("shrink")));
+    inspect();
+  });
+  inspect();
+</script>
+</html>
