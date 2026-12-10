@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,9 +33,10 @@ function terminal(...commands) {
 try {
   await mkdir(consumer);
   await writeFile(join(consumer, "package.json"), '{"name":"stylehelper-consumer","private":true}\n');
-  const packages = JSON.parse(npm(["pack", "--json", "--pack-destination", temporary], { cwd: root }));
+  npm(["pack", "--pack-destination", temporary], { cwd: root });
+  const packages = (await readdir(temporary)).filter((name) => name.endsWith(".tgz"));
   assert.equal(packages.length, 1);
-  npm(["install", "--no-audit", "--no-fund", "--foreground-scripts", join(temporary, packages[0].filename)]);
+  npm(["install", "--no-audit", "--no-fund", "--foreground-scripts", join(temporary, packages[0])]);
   const installed = join(consumer, "node_modules", "stylehelper");
   const fixtures = join(consumer, "terminal fixtures");
   await cp(join(installed, "examples", "terminal"), fixtures, { recursive: true });
