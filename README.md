@@ -1,6 +1,6 @@
 # StyleHelper
 
-The [documentation site source](docs/index.rst) covers installation, tutorials, every CLI command, and the browser API. See [building the documentation](docs/contributing.rst) to preview it locally.
+The [documentation site source](docs/index.rst) covers installation, tutorials, every CLI command, and the browser API. See [building the documentation](docs/contributing.rst) to preview it locally. For practical examples, read the [debugging cookbook](docs/tutorials/cookbook.rst), [framework guide](docs/tutorials/frameworks.rst), or [CI guide](docs/tutorials/ci.rst). For technical details, see the [architecture](docs/architecture.rst), [coverage matrix](docs/reference/coverage.rst), [benchmark methodology](docs/benchmarks.rst), and [changelog](docs/changelog.rst).
 
 StyleHelper explains what the browser reports about a CSS property on a live element. It returns the resolved value, readable CSS declarations, diagnostics with evidence, and suggested fixes. Use the terminal to inspect local HTML pages, or call the browser API from any framework or plain HTML. Both use the browser's DOM and CSSOM. The terminal uses Playwright and the browser bundle is self-contained.
 

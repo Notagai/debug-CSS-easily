@@ -49,3 +49,63 @@ Coverage limits
   formatting contexts, and inherited custom properties can affect the result.
 * The terminal uses a headless Chromium viewport. A different viewport,
   browser, or animation state may produce a different resolved value.
+
+Diagnostic catalog
+------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Code
+     - Confidence and interpretation
+   * - ``author-cascade``
+     - Observed: more than one inspected declaration and a reliable leading author declaration.
+   * - ``possible-inheritance``
+     - Possible: the element and parent resolve to the same value under inheritance-compatible conditions.
+   * - ``inline-sizing``
+     - Possible: ordinary non-replaced inline boxes do not take width and height as block boxes do.
+   * - ``min-size-boundary``
+     - Possible: the resolved dimension is approximately equal to a pixel minimum.
+   * - ``max-size-boundary``
+     - Possible: the resolved dimension is approximately equal to a pixel maximum.
+   * - ``content-box-sizing``
+     - Observed: nonzero padding or borders are added outside the content size.
+   * - ``flex-main-size``
+     - Possible: a flex parent can adjust item size through basis, growth and shrinkage.
+   * - ``flex-auto-minimum``
+     - Possible: automatic minimum size can prevent a flex item shrinking below its content.
+   * - ``content-overflow``
+     - Observed: scroll dimension exceeds client dimension on the measured axis.
+   * - ``ancestor-clipping``
+     - Possible: element bounds extend beyond a clipping ancestor's client area.
+   * - ``animation-effect``
+     - Observed for a direct effect with known timing progress; otherwise possible.
+
+Limitation catalog
+------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Code
+     - Interpretation and next action
+   * - ``inaccessible-stylesheet``
+     - CSSOM rules unavailable; inspect resolved values or serve controlled CSS with readable CORS settings.
+   * - ``unsupported-rule``
+     - Rule context, reset, shorthand or selector context prevents reliable ranking; inspect the original CSS.
+   * - ``unknown-specificity``
+     - A selector cannot be fully matched or scored; use DevTools to confirm precedence.
+   * - ``shadow-dom``
+     - Host, slot or shadow-tree author sources may be missing.
+   * - ``logical-sizing``
+     - Physical and logical sizing declarations can overlap; inspect writing mode and both names.
+   * - ``no-layout-box``
+     - No measurable box; inspect display, connection and visibility.
+   * - ``animation``
+     - Reserved in the public limitation type; active animation evidence is currently reported through effects and diagnostics.
+
+Confidence is about evidence, not severity. An intentional override may
+produce an observed finding, while a possible flex constraint might explain
+a real bug. The tool does not assign a global bug severity. Automatic scans
+surface a subset of diagnostics; direct ``explain`` calls expose the broader
+result. Use :doc:`coverage` for the feature-by-feature boundaries.

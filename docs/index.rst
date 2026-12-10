@@ -20,6 +20,13 @@ See :doc:`tutorials/projects` to scan multiple pages and save expectations.
 :doc:`tutorials/fixes` explains how to preview changes, interpret skips, and
 apply edits to your stylesheet.
 
+Further guides
+--------------
+
+Use :doc:`tutorials/cookbook` for reproducible CSS problems, :doc:`tutorials/frameworks`
+for framework builds, and :doc:`tutorials/ci` for automated checks.
+For maintainers, see :doc:`architecture`, :doc:`benchmarks`, and :doc:`changelog`.
+
 Reference
 ---------
 
@@ -36,6 +43,7 @@ and :doc:`reference/diagnostics` for how to interpret evidence and coverage.
    installation
    troubleshooting
    contributing
+   changelog
 
 .. toctree::
    :caption: Tutorials
@@ -45,6 +53,9 @@ and :doc:`reference/diagnostics` for how to interpret evidence and coverage.
    tutorials/first-scan
    tutorials/projects
    tutorials/fixes
+   tutorials/cookbook
+   tutorials/frameworks
+   tutorials/ci
 
 .. toctree::
    :caption: Reference
@@ -55,3 +66,12 @@ and :doc:`reference/diagnostics` for how to interpret evidence and coverage.
    reference/configuration
    reference/browser-api
    reference/diagnostics
+   reference/coverage
+
+.. toctree::
+   :caption: Internals
+   :hidden:
+   :maxdepth: 2
+
+   architecture
+   benchmarks
