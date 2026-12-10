@@ -8,6 +8,7 @@ import { clearLine, createInterface, cursorTo } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type BrowserContext, type JSHandle, type Page } from "playwright";
 import type { Explanation } from "../types";
+import { AkabekoIntegrityError, verifyAkabeko } from "./akabeko";
 import type * as BrowserCommands from "./browser";
 import { parseCommand, selectFixes } from "./commands";
 import { editDeclaration, writeVerifiedEdit } from "./fix";
@@ -44,7 +45,8 @@ const safe = (value: unknown) => String(value).replace(/[\x00-\x1f\x7f-\x9f]/g, 
   character === "\t" ? " " : "\\x" + character.charCodeAt(0).toString(16).padStart(2, "0"));
 const print = (value = "") => process.stdout.write(value + "\n");
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
-const printError = (error: unknown) => print(color(31, "Error") + "  " + safe(errorMessage(error)));
+const printError = (error: unknown) => print(error instanceof AkabekoIntegrityError
+  ? error.message : color(31, "Error") + "  " + safe(errorMessage(error)));
 const displayValue = (value: string) => safe(value.trim() || "(empty)");
 
 function help() {
@@ -396,6 +398,7 @@ async function run(channel: string | undefined, checkOnly = false) {
             cursorTo(process.stdout, 0);
           }
           try {
+            await verifyAkabeko();
             await reloadPage();
             await scanPage();
           } catch (error) {
@@ -469,6 +472,7 @@ async function run(channel: string | undefined, checkOnly = false) {
     if (!input) return;
     const name = input.toLowerCase() as Command;
     if (!Object.hasOwn(commands, name)) throw new Error("Unknown command. Type help for available commands.");
+    if (name !== "help" && name !== "exit") await verifyAkabeko();
     const save = name === "expect" && args[0] === "--save";
     if (save) args.shift();
     const count = args.length;
@@ -547,6 +551,7 @@ async function run(channel: string | undefined, checkOnly = false) {
   process.on("SIGTERM", stop);
   try {
     if (checkOnly) {
+      await verifyAkabeko();
       process.exitCode = await checkProject() ? 0 : 1;
       return;
     }
@@ -595,6 +600,7 @@ async function main(args: string[]) {
     return;
   }
   if (args.length === 1 && args[0] === "init") {
+    await verifyAkabeko();
     const created = await initSettings(process.cwd());
     print(created ? "Created " + settingsFile + " in the current directory."
       : settingsFile + " already exists in the current directory.");
@@ -607,6 +613,7 @@ async function main(args: string[]) {
   if (args[0] === "--install-browser" && (args.length === 1 || (args.length === 2 && args[1] === "--with-deps"))) {
     const withDependencies = args.length === 2;
     if (withDependencies && process.platform !== "linux") throw new Error("--with-deps is for supported Linux distributions.");
+    await verifyAkabeko();
     await installBrowser(withDependencies);
     return;
   }

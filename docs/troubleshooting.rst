@@ -1,6 +1,19 @@
 Troubleshooting
 ===============
 
+Akabeko is missing or corrupted
+------------------------------
+
+The StyleHelper prompt, help, and exit remain available. The CLI checks the
+bundled ``assets/Akabeko0926.webp`` against its expected SHA-256 digest before
+running operational commands or automatic watch scans. If you see
+``dependency akabeko missing or corrupted.``, reinstall StyleHelper to restore
+the bundled image.
+
+The digest covers the Akabeko image only. Other package files can be corrupted
+while the image still passes verification. The browser API runs independently
+of this CLI check.
+
 Chromium is missing
 -------------------
 

@@ -1,3 +1,12 @@
+Akabeko photograph
+
+Akabeko0926.jpg by Wdqh, via Wikimedia Commons:
+https://commons.wikimedia.org/wiki/File:Akabeko0926.jpg
+
+The bundled assets/Akabeko0926.webp was converted from JPEG to WebP and
+is distributed under Creative Commons Attribution-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-sa/4.0/
+
 StyleHelper bundles components of CSS Tree, Picomatch, parse5, and entities.
 
 Copyright (C) 2016-2026 by Roman Dvornov

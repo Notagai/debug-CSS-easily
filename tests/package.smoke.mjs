@@ -30,6 +30,22 @@ function terminal(...commands) {
   return npm(["exec", "--offline", "--", "stylehelper"], { input: [...commands, "exit", ""].join("\n") });
 }
 
+function assertAkabekoFailure() {
+  const message = "dependency akabeko missing or corrupted.";
+  const commands = ["scan all", "inspect 0", "check", "fix all", "explain body color",
+    "expect --save body color red", "open index.html", "reload", "watch off"];
+  const output = terminal(...commands, "help", "exit", "scan");
+  assert.match(output, /^StyleHelper .* · type help for commands/m);
+  assert.match(output, /^  exit +Close StyleHelper\./m);
+  assert.deepEqual(output.split(/\r?\n/).filter((line) => line.includes("dependency akabeko")),
+    commands.map(() => message));
+  assert.doesNotMatch(output, /Potential CSS issues|Opened |Saved to |Watch off\./);
+  assert.match(npm(["exec", "--offline", "--", "stylehelper", "--help"]), /Usage  stylehelper/);
+  for (const command of ["check", "init", "--install-browser"]) {
+    assert.equal(npm(["exec", "--offline", "--", "stylehelper", command], { status: 1 }).trimEnd(), message);
+  }
+}
+
 try {
   await mkdir(consumer);
   await writeFile(join(consumer, "package.json"), '{"name":"stylehelper-consumer","private":true}\n');
@@ -38,6 +54,17 @@ try {
   assert.equal(packages.length, 1);
   npm(["install", "--no-audit", "--no-fund", "--foreground-scripts", join(temporary, packages[0])]);
   const installed = join(consumer, "node_modules", "stylehelper");
+  const asset = join(installed, "assets", "Akabeko0926.webp");
+  const intactAsset = await readFile(asset);
+  assert.match(terminal("check"), /No saved expectations/);
+  await rm(asset);
+  assertAkabekoFailure();
+  const modifiedAsset = Buffer.from(intactAsset);
+  modifiedAsset[modifiedAsset.length - 1] ^= 1;
+  await writeFile(asset, modifiedAsset);
+  assertAkabekoFailure();
+  await writeFile(asset, intactAsset);
+
   const fixtures = join(consumer, "terminal fixtures");
   await cp(join(installed, "examples", "terminal"), fixtures, { recursive: true });
   const cssFile = join(fixtures, "styles.css");

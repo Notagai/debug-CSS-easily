@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "assets/Akabeko0926.webp",
     "examples/terminal",
     "scripts/install-browser.mjs",
     "THIRD-PARTY-NOTICES.txt"
