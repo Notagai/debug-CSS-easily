@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>StyleHelper layer order fixture</title>
+<style>
+  @layer base, theme;
+  @layer base {
+    #label { color: green; }
+  }
+  @layer theme {
+    .label { color: rebeccapurple; }
+  }
+</style>
+<!-- The theme layer wins over the more specific base rule. -->
+<p id="label" class="label">The theme layer makes this purple.</p>
+</html>

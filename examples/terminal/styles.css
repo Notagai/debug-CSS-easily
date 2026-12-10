@@ -1,0 +1,13 @@
+.message {
+  color: blue;
+}
+
+#message {
+  color: red;
+}
+
+#clipped {
+  width: 90px;
+  overflow: hidden;
+  white-space: nowrap;
+}

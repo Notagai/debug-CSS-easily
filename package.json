@@ -5,8 +5,16 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "stylehelper": "./dist/cli.js"
+  },
   "files": [
     "dist",
+    "examples/terminal",
+    "scripts/install-browser.mjs",
     "THIRD-PARTY-NOTICES.txt"
   ],
   "exports": {
@@ -31,10 +39,12 @@
     "flexbox"
   ],
   "scripts": {
-    "build": "tsup",
+    "postinstall": "node scripts/install-browser.mjs",
+    "build": "tsup && tsup --config tsup.cli.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "npm run build && playwright test",
+    "test:package": "node tests/package.smoke.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {
@@ -42,6 +52,8 @@
     "@types/css-tree": "^2.3.11",
     "@types/node": "^22.0.0",
     "css-tree": "^3.2.1",
+    "parse5": "~7.3.0",
+    "picomatch": "^4.0.7",
     "tsup": "^8.5.0",
     "typescript": "~5.9.3",
     "vitest": "^3.2.4"
@@ -49,5 +61,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Notagai/debug-CSS-easily.git"
+  },
+  "dependencies": {
+    "playwright": "^1.65.2"
   }
 }

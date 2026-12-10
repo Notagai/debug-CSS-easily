@@ -4,3 +4,5 @@ playwright-report/
 test-results/
 *.tgz
 debug.log
+docs/_build/
+docs/__pycache__/

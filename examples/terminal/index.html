@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>StyleHelper terminal fixtures</title>
+<link rel="stylesheet" href="styles.css">
+<main class="card">
+  <h1>StyleHelper terminal fixtures</h1>
+  <!-- Expected blue, but an ID rule takes precedence over the class. -->
+  <p class="message" id="message" data-note="hello world">This message is initially red.</p>
+  <!-- The unbroken text is wider than the box, and overflow is clipped. -->
+  <div id="clipped">ThisContentIsWiderThanTheSpaceAvailableInThisBox</div>
+</main>
+</html>
